@@ -10,8 +10,8 @@ from proximity_collision_alarm_error import ProximityCollisionAlarmError
 class ProximityCollisionAlarm:
     TRIGGER_PIN=7
     ECHO_PIN=11
-    BUZZER_PIN=13
-    pushbutton_PIN=17
+    BUZZER_PIN=15
+    pushbutton_PIN=16
     def __init__(self):
             GPIO.setmode(GPIO.BOARD)
 
@@ -89,5 +89,6 @@ class ProximityCollisionAlarm:
             self.set_buzzer(False)
 
     def cleanup(self) -> None:
+        GPIO.output(self.BUZZER_PIN, GPIO.LOW)
         GPIO.cleanup()
 
