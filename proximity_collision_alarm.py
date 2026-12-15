@@ -1,3 +1,4 @@
+import time
 try:
     import RPi.GPIO as GPIO
 except (ImportError, RuntimeError):
@@ -5,12 +6,59 @@ except (ImportError, RuntimeError):
 from proximity_collision_alarm_error import ProximityCollisionAlarmError
 
 
+
 class ProximityCollisionAlarm:
+    TRIGGER_PIN=7
+    ECHO_PIN=11
+    BUZZER_PIN=13
     def __init__(self):
-        pass
+            GPIO.setmode(GPIO.BOARD)
+
+            GPIO.setup(self.TRIGGER_PIN, GPIO.OUT)
+            GPIO.output(self.TRIGGER_PIN, GPIO.LOW)
+
+            GPIO.setup(self.ECHO_PIN, GPIO.IN)
+
+
 
     def get_distance(self) -> float:
-        pass
+            GPIO.output(self.TRIGGER_PIN, GPIO.LOW)
+            time.sleep(0.06)
+
+            GPIO.output(self.TRIGGER_PIN, GPIO.HIGH)
+            time.sleep(0.00001)
+            GPIO.output(self.TRIGGER_PIN, GPIO.LOW)
+
+            deadline = time.time() + 0.05
+
+            while GPIO.input(self.ECHO_PIN) == GPIO.LOW:
+                if time.time() >= deadline:
+                    raise ProximityCollisionAlarmError(
+                        "Echo rising edge timeout"
+                    )
+
+            pulse_start = time.time()
+
+            deadline = time.time() + 0.05
+
+            while GPIO.input(self.ECHO_PIN) == GPIO.HIGH:
+                if time.time() >= deadline:
+                    raise ProximityCollisionAlarmError(
+                        "Echo falling edge timeout"
+                    )
+
+            pulse_end = time.time()
+
+            pulse_duration = pulse_end - pulse_start
+
+            distance = round(pulse_duration * 34300 / 2, 2)
+
+            if not 2.0 <= distance <= 400.0:
+                raise ProximityCollisionAlarmError(
+                    "Distance out of range"
+                )
+
+            return distance
 
     def set_buzzer(self, state: bool) -> None:
         pass
@@ -22,4 +70,5 @@ class ProximityCollisionAlarm:
         pass
 
     def cleanup(self) -> None:
-        pass
+        GPIO.cleanup()
+
